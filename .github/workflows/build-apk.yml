@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-debug-apk:
     runs-on: ubuntu-latest
@@ -45,9 +48,21 @@ jobs:
       - name: Build Debug APK
         run: gradle :app:assembleDebug --no-daemon
 
-      - name: Upload Raphael AI Debug APK
+      - name: Prepare APK filename
+        run: cp app/build/outputs/apk/debug/app-debug.apk Raphael-AI.apk
+
+      - name: Upload Raphael AI Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Raphael-AI-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: Raphael-AI.apk
           if-no-files-found: error
+
+      - name: Publish APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Raphael AI (Latest APK)
+          body: Installable Android APK for Raphael AI — download `Raphael-AI.apk` directly below and install on Android.
+          files: Raphael-AI.apk
+          make_latest: true
