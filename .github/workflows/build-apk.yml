@@ -1,4 +1,4 @@
-name: Build Raphael AI APK
+name: Package Raphael AI Source ZIP
 
 on:
   push:
@@ -9,60 +9,42 @@ permissions:
   contents: write
 
 jobs:
-  build-debug-apk:
+  publish-source-zip:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Ensure debug keystore exists
+      - name: Create source code ZIP
         run: |
-          if [ ! -f debug.keystore ]; then
-            if [ -f debug.keystore.base64 ]; then
-              base64 -d debug.keystore.base64 > debug.keystore
-            else
-              keytool -genkeypair -v -keystore debug.keystore \
-                -alias androiddebugkey \
-                -storepass android \
-                -keypass android \
-                -keyalg RSA -keysize 2048 -validity 10000 \
-                -dname "CN=Android Debug,O=Android,C=US"
-            fi
-          fi
+          zip -r Raphael-AI-source.zip . \
+            -x ".git/*" \
+            -x ".gradle/*" \
+            -x ".kotlin/*" \
+            -x "build/*" \
+            -x "app/build/*" \
+            -x ".build-outputs/*" \
+            -x ".android-preview/*" \
+            -x "local.properties" \
+            -x ".env" \
+            -x "debug.keystore" \
+            -x "Raphael-AI-source.zip"
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.3.1'
-
-      - name: Build Debug APK
-        run: gradle :app:assembleDebug --no-daemon
-
-      - name: Prepare APK filename
-        run: cp app/build/outputs/apk/debug/app-debug.apk Raphael-AI.apk
-
-      - name: Upload Raphael AI Debug APK Artifact
+      - name: Upload source ZIP artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Raphael-AI-debug-apk
-          path: Raphael-AI.apk
+          name: Raphael-AI-source
+          path: Raphael-AI-source.zip
           if-no-files-found: error
 
-      - name: Publish APK to GitHub Releases
+      - name: Publish source ZIP to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: Raphael AI (Latest APK)
-          body: Installable Android APK for Raphael AI — download `Raphael-AI.apk` directly below and install on Android.
-          files: Raphael-AI.apk
+          name: Raphael AI (Full Source Code)
+          body: |
+            Complete Android (Kotlin + Jetpack Compose) source code for **Raphael AI — Lord of Wisdom**.
+            Download `Raphael-AI-source.zip` below, extract it, and open in Android Studio.
+          files: Raphael-AI-source.zip
           make_latest: true
